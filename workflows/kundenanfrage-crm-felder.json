@@ -1,0 +1,120 @@
+{
+  "name": "Kundenanfrage → CRM-Felder",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Kundenanfrage",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Ort"
+            },
+            {
+              "fieldLabel": "Nachricht",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bfd14b4b-a9f5-417e-a670-325990c73abf",
+      "name": "On form submission",
+      "webhookId": "8e3c69dd-5e81-4a39-802a-a81a1e5bf528"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "list",
+          "cachedResultName": "claude-haiku-5-5"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Heute ist der {{ $now.toFormat('dd.MM.yyyy') }}.\nDu bist Assistent im Vertrieb eines Solarbetriebs (PV-Anlagen, Speicher, Wallboxen, Wärmepumpen).\nLies die Kundenanfrage und antworte NUR mit JSON in genau diesem Format, ohne weiteren Text:\n{\"name\": \"\", \"ort\": \"\", \"produkte\": [], \"anliegen\": \"\", \"dringlichkeit\": \"hoch, mittel oder niedrig\", \"zusammenfassung\": \"\", \"antwortentwurf\": \"\"}\n\nKundenanfrage:\nName: {{ $json.Name }}\nOrt: {{ $json.Ort }}\nNachricht: {{ $json.Nachricht }}\n\nDringlichkeit: hoch = Notfall (z.B. Anlage ausgefallen) oder Wunschtermin in weniger als einem Monat; mittel = Wunschtermin in 1 bis 3 Monaten; niedrig = kein Termin oder nur eine Informationsanfrage."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "498936cd-8603-4cf0-bfc5-77d08cd64538",
+      "name": "Message a model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "On3TqfqsubnlJnfq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// 1. find the part of Claude's answer that is text\nconst part = $json.content.find(part => part.type === 'text');\nif (!part) throw new Error('Claude hat keinen Text geliefert');\nconst text = part.text;\n// 2. turn the JSON text into real data\nconst data = JSON.parse(text);\n// 3. pass the fields to the next step\nreturn { json: data };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "baba99b2-0011-4b8e-a5d6-1fd6ec2e848d",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7cb54f63-c246-4eef-91c9-0d509cdef9d2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dea4f54123476b7632ad6833b2f7616360ab13061d73b5f1e60f1f43a463f393"
+  },
+  "nodeGroups": [],
+  "id": "HPw8cXdd3IXZABE7",
+  "tags": []
+}
